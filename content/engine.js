@@ -3,7 +3,7 @@
 "use strict";
 
 var FocoTotal = window.__FOCO_TOTAL_ENGINE__ || (() => {
-  const VERSION = "1.0.7-optimized";
+  const VERSION = "1.1.2";
   const STYLE_ID = "foco-total-style";
   const HIDE_ATTR = "data-foco-total-hide";
   const ROUTE_EVENT = "foco-total-route";
@@ -303,6 +303,7 @@ var FocoTotal = window.__FOCO_TOTAL_ENGINE__ || (() => {
         return;
       }
       if (area !== "local") return;
+      if (!changes.enabled && !changes.siteEnabled && !changes[platform]) return;
       if (changes.enabled) state.enabled = changes.enabled.newValue !== false;
       if (changes.siteEnabled) state.siteOn = (changes.siteEnabled.newValue || {})[platform] !== false;
       if (changes[platform]) state.prefs = changes[platform].newValue || {};

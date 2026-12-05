@@ -46,6 +46,25 @@ function navByAria(labels) {
   };
 }
 
+const IG_STORY_TRAY = 'li [role="button"] canvas';
+
+// Sobe do article até o contêiner do feed (lista + spinner), parando antes
+// de englobar stories, navegação ou a coluna inteira.
+// Sem layout (largura 0) não decide nada: o MutationObserver reavalia depois.
+function feedContainer(art) {
+  if (!art.getBoundingClientRect().width) return null;
+  let el = art;
+  for (let i = 0; i < 10; i++) {
+    const p = el.parentElement;
+    if (!p || p.tagName === "MAIN" || p === document.body) break;
+    const w = p.getBoundingClientRect().width;
+    if (!w || w > 700) break;
+    if (p.querySelector(`${IG_STORY_TRAY}, nav, [role="navigation"], footer`)) break;
+    el = p;
+  }
+  return el;
+}
+
 // Rótulos de post sugerido / bloco de sugestões (pt-BR + en).
 const SUGGESTED_POST = /^(Sugerid[oa]s? para você|Sugestões para você|Suggested for you|Suggested posts?)$/;
 
@@ -92,11 +111,17 @@ FocoTotal.init("instagram", {
 
   // Feed inteiro da home: todos os posts, incluindo anúncios e contas
   // seguidas. Escopado à rota "/" para não afetar páginas de post (/p/...)
-  // nem perfis.
+  // nem perfis. Oculta o CONTÊINER do feed (lista + spinner/sentinela do
+  // scroll infinito), não só os article: ocultando apenas os posts, o
+  // indicador "Carregando" ficava visível e o IG continuava buscando posts
+  // sem parar. Com o contêiner em display:none o sentinela some e as
+  // requisições de feed param (validado ao vivo em 2026-12-05).
+  // Guardas: não sobe para contêiner >700px, nem para quem contém o tray
+  // de stories, nav ou main.
   feedInteiro: {
     dynamic(root, hide, ctx) {
       if (location.pathname !== "/") return;
-      for (const art of queryAll(root, "main article", ctx)) hide(art);
+      for (const art of queryAll(root, "main article", ctx)) hide(feedContainer(art));
     },
   },
 
@@ -104,8 +129,8 @@ FocoTotal.init("instagram", {
   // story (carrosséis de post usam ul/li mas não têm canvas).
   stories: {
     css: [
-      'main div[role="presentation"]:has(li [role="button"] canvas)',
-      'main ul:has(li [role="button"] canvas)',
+      `main div[role="presentation"]:has(${IG_STORY_TRAY})`,
+      `main ul:has(${IG_STORY_TRAY})`,
     ],
   },
 

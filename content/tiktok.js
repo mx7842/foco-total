@@ -6,6 +6,12 @@
 // Linha da navegação lateral que contém o item data-e2e indicado
 // (os wrappers variam entre h2 e div conforme o item).
 const navRow = (e2e) => `[class*="DivMainNavContainer"] > *:has([data-e2e="${e2e}"])`;
+// Item da coluna de interações. Desde dez/2026 os itens não são mais
+// <button>: são divs; o de comentário é o próprio filho com data-e2e,
+// os demais são wrappers que o contêm. Funciona no layout novo (home) e
+// no clássico (/following).
+const actionItem = (name) =>
+  `[class*="SectionActionBarContainer"] > :is([data-e2e="${name}-icon"], :has([data-e2e="${name}-icon"]))`;
 
 FocoTotal.init("tiktok", {
   // ===== Feed principal =====
@@ -31,7 +37,9 @@ FocoTotal.init("tiktok", {
 
   // ===== Navegação / barra lateral =====
   barraLateral: { css: ['[class*="DivSideNavContainer"]'] }, // contêiner-pai
-  busca: { css: ['[data-e2e="search-box"]', navRow("nav-search")] },
+  busca: {
+    css: ['[data-e2e="search-box"]', '[class*="DivSearchWrapper"]', navRow("nav-search")],
+  },
   explorar: { css: [navRow("nav-explore")] },
   seguindo: { css: [navRow("nav-following")] },
   amigos: { css: [navRow("nav-friends")] },
@@ -49,22 +57,25 @@ FocoTotal.init("tiktok", {
   },
 
   // ===== Cabeçalho =====
-  cabecalho: { css: ['[class*="DivFixedTopContainer"]'] },
+  cabecalho: { css: ['[class*="DivFixedTopContainer"]', '[class*="DivHeaderContainer"]'] },
 
   // ===== Interações (coluna de cada vídeo) =====
   botoesInteracao: { css: ['section[class*="SectionActionBarContainer"]'] }, // contêiner-pai
-  curtidas: { css: ['button:has([data-e2e="like-icon"])'] },
-  comentarios: { css: ['button:has([data-e2e="comment-icon"])'] },
-  salvos: { css: ['button:has([data-e2e="favorite-icon"])'] },
-  compartilhar: { css: ['button:has([data-e2e="share-icon"])'] },
+  curtidas: { css: [actionItem("like")] },
+  comentarios: { css: [actionItem("comment")] },
+  salvos: { css: [actionItem("favorite")] },
+  compartilhar: { css: [actionItem("share")] },
 
   // ===== Conteúdo do vídeo =====
   infoCriador: {
     css: [
       '[class*="DivCreatorInfoContainer"]',
       '[class*="DivAvatarActionItemContainer"]',
+      '[data-e2e="cinema-creator-identity"]', // layout novo da home
     ],
   },
-  descricao: { css: ['[class*="DivMediaCardDescriptionContainer"]'] },
+  descricao: {
+    css: ['[class*="DivMediaCardDescriptionContainer"]', '[data-e2e="multiline-text-content"]'],
+  },
   musica: { css: ['[data-e2e="video-music"]'] },
 });

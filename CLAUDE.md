@@ -6,8 +6,8 @@ Instruções de projeto para trabalhar neste repositório. Ver também
 ## O que é
 
 Extensão MV3 (Chrome/Brave) que oculta seletivamente elementos de distração
-em X, Instagram, TikTok e YouTube. 100% local: sem conta, sem backend, sem
-telemetria.
+em X, Instagram, TikTok, YouTube e Facebook (v1.1.2, 148 controles).
+100% local: sem conta, sem backend, sem telemetria.
 Especificação completa: PRD em
 `C:\Users\User\Downloads\foco-total-prd\foco-total-prd\PRD_Foco_Total.md`.
 
@@ -22,16 +22,25 @@ content/engine.js  motor compartilhado: lê chrome.storage.local, monta uma
 content/x.js
 content/instagram.js
 content/tiktok.js
-content/youtube.js regras por plataforma, chamando FocoTotal.init(nome, rules)
-popup/             popup.html/css/js — vanilla, sem framework, sem build
-icons/             PNGs gerados via PowerShell (System.Drawing), não SVG
+content/youtube.js
+content/facebook.js regras por plataforma, chamando FocoTotal.init(nome, rules)
+popup/             popup.html/css/js — vanilla, sem framework, sem build;
+                    tema obsidian neon (#08080b + violeta #a970ff)
+icons/             PNGs 16/32/48/128 (obsidiana + anel violeta), não SVG
 docs/              documentação técnica obrigatória (ver PRD §10.3 e §22)
 ```
 
-Cada regra em `rules` é `{ css: [...] }` (ocultação estática) e/ou
-`{ dynamic(root, hide) {...} }` (lógica condicional, ex.: distinguir posts
-recomendados de posts seguidos) e/ou `{ extraCss: "..." }` (CSS de layout
-além de display:none, ex.: centralizar o feed do X quando o menu some).
+Cada regra em `rules` combina:
+- `css`: lista de seletores, ou função `({ platform, pathname, href }) => [...]`
+  para regra escopada por rota;
+- `dynamic(root, hide, ctx)`: lógica condicional (ex.: distinguir posts
+  recomendados de seguidos); `ctx` tem `one/all` com cache, `reason` e `full`;
+- `extraCss`: CSS de layout além de display:none (string ou função por rota);
+- `observe: false`: regra dinâmica sem MutationObserver.
+
+O motor limpa as marcas dinâmicas a cada mudança de rota SPA e reavalia tudo
+(sites reaproveitam elementos entre páginas). Inventário completo de
+controles e estratégias por plataforma: CONTEXTO.md.
 
 ## Regras de trabalho
 
@@ -63,12 +72,16 @@ além de display:none, ex.: centralizar o feed do X quando o menu some).
 - **Documentação é parte da entrega**, não opcional: toda regra nova ou
   corrigida atualiza `docs/MAPEAMENTO_ELEMENTOS.md` (seletor + estratégia +
   fragilidade) e `docs/CHECKLIST_TESTES.md` (nova rodada, formato existente).
-- **Rebuild do zip** após qualquer mudança em manifest/popup/
-  content/icons:
+- **ZIP distribuível não vai para o Git** (`*.zip` e `dist/` no
+  .gitignore). Gerar localmente após mudar manifest/popup/content/icons:
   ```powershell
   $src = (Get-Location).Path
-  Compress-Archive -Path "$src\manifest.json","$src\popup","$src\content","$src\icons" -DestinationPath "$src\foco-total-v1.0.7.zip" -Force
+  New-Item -ItemType Directory -Force "$src\dist" | Out-Null
+  $v = (Get-Content "$src\manifest.json" | ConvertFrom-Json).version
+  Compress-Archive -Path "$src\manifest.json","$src\popup","$src\content","$src\icons" -DestinationPath "$src\dist\foco-total-v$v.zip" -Force
   ```
+- **Versão**: subir `manifest.json`, `VERSION` em `content/engine.js` e o
+  rodapé de `popup/popup.html` juntos.
 
 ## Armadilha conhecida: "F5 ritual"
 

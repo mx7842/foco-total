@@ -12,6 +12,11 @@ const FB_STORY_LINKS = 'a[href*="/stories/"], a[aria-label*="story" i], a[aria-l
 const FB_STORY_TRAY = 'main table[aria-label*="story" i], [role="main"] table[aria-label*="story" i], main table[aria-label*="história" i], [role="main"] table[aria-label*="história" i], main [role="table"][aria-label*="story" i], [role="main"] [role="table"][aria-label*="story" i], main [role="table"][aria-label*="história" i], [role="main"] [role="table"][aria-label*="história" i]';
 const FB_COMPOSER_REGION = 'main [role="region"][aria-label="Criar um post"], [role="main"] [role="region"][aria-label="Criar um post"], main [role="region"][aria-label="Create a post"], [role="main"] [role="region"][aria-label="Create a post"], main [aria-label="Criar um post"], [role="main"] [aria-label="Criar um post"], main [aria-label="Create a post"], [role="main"] [aria-label="Create a post"]';
 const FB_HOME_MARKER = 'main button[aria-label^="No que você está pensando"], [role="main"] button[aria-label^="No que você está pensando"], main [role="button"][aria-label^="No que você está pensando"], [role="main"] [role="button"][aria-label^="No que você está pensando"], main button[aria-label^="What\'s on your mind"], [role="main"] button[aria-label^="What\'s on your mind"], main [role="button"][aria-label^="What\'s on your mind"], [role="main"] [role="button"][aria-label^="What\'s on your mind"], main [role="region"][aria-label="Criar um post"], [role="main"] [role="region"][aria-label="Criar um post"], main [role="region"][aria-label="Create a post"], [role="main"] [role="region"][aria-label="Create a post"]';
+// Contêiner "Posts do Feed" (div com h3 direto). Engloba posts, placeholders
+// de carregamento ([role=status]), carrossel de Reels e posts especiais
+// (ex.: aniversário) — validado ao vivo em 2026-12-05: 19/19 posts e todos os
+// placeholders dentro dele. Exclui stories/composer ([role=region]).
+const FB_FEED_CONTAINER = '[role="main"] div:not([role="region"]):has(> h3):is(:has([aria-posinset]), :has([role="status"])):not(:has([role="region"]))';
 const FB_PROFILE_TABS = {
   perfilAbaTudo: /^Tudo$|^Posts$|^All$/i,
   perfilAbaSobre: /^Sobre$|^About$/i,
@@ -223,13 +228,15 @@ const PROFILE_BLOCK_DEFS = {
   },
   dadosPessoais: {
     heading: /^Dados pessoais$|^Personal details$/i,
-    content: /Aniversário|Birthday|Data de nascimento|Date of birth/i,
+    // dez/2026: o bloco pode não ter aniversário (só cidade, origem,
+    // relacionamento, família).
+    content: /Aniversário|Birthday|Data de nascimento|Date of birth|Mora em|Lives in|^De |From|Solteir|Casad|Single|Married|Família|Family|Trabalha|Works/i,
     options: { minLinks: 1, minImages: 0, minWidth: 300, maxWidth: 700, minHeight: 70, maxHeight: 420 },
   },
   amigos: {
     heading: /^Amigos$|^Friends$/i,
     content: /Ver todos os amigos|See all friends|\d+\s+amigos|\d+\s+friends/i,
-    options: { minLinks: 2, minImages: 2, minHeight: 120, maxHeight: 520 },
+    options: { minLinks: 2, minImages: 2, minHeight: 120, maxHeight: 900 },
   },
   fotos: {
     heading: /^Fotos$|^Photos$/i,
@@ -275,7 +282,13 @@ function profileTabRow(scope, ctx) {
 function findProfileTabs(root, ctx, key) {
   const scope = profileScope(root, ctx);
   if (!scope) return [];
-  const row = profileTabRow(scope, ctx);
+  // dez/2026: as abas são [role=tab] dentro de [role=tablist]. A heurística
+  // antiga partia do 1º controle com texto parecido na página inteira (que
+  // podia ser um link do menu) e não achava a linha. Mantida como fallback.
+  const isTab = (element) => Object.values(FB_PROFILE_TABS).some((pattern) => pattern.test(labelOf(element)));
+  const lists = [...(document.querySelectorAll('[role="main"] [role="tablist"], main [role="tablist"]'))]
+    .filter((list) => [...list.querySelectorAll('[role="tab"]')].filter(isTab).length >= 2);
+  const row = lists[0] || profileTabRow(scope, ctx);
   if (!row) return [];
   return [...(row.querySelectorAll?.('a, button, [role="tab"], [role="button"]') || [])]
     .filter((element) => FB_PROFILE_TABS[key]?.test(labelOf(element)));
@@ -312,7 +325,7 @@ function findAccountAction(root, ctx, key) {
 function findSkeletons(root, ctx) {
   const scope = mainScope(root, ctx);
   const candidates = [
-    ...all(scope, '[aria-busy="true"], [aria-label*="Carregando"], [aria-label*="Loading"]', ctx),
+    ...all(scope, '[aria-busy="true"], [aria-label*="Carregando"], [aria-label*="Loading"], [role="status"]', ctx),
     ...all(scope, "span, div", ctx).filter((element) => /^Carregando\.\.\.$|^Loading\.\.\.$/i.test(labelOf(element))),
   ];
   const result = [];
@@ -365,14 +378,21 @@ const SHORTCUT_CONTROL_MATCHERS = {
   menuVerMenos: /^Ver menos(?:\s|$)|^See less(?:\s|$)/i,
 };
 
+// Só o menu principal (1º ul fora do rodapé). A seção "Seus atalhos" tem
+// jogos, grupos e páginas do usuário: casar por href lá ocultava atalhos
+// pessoais (ex.: "Jogar" escondia o atalho de um jogo). Texto exato tem
+// prioridade; href só entra quando nenhum texto casar (outros idiomas).
+function mainMenuLinks(nav) {
+  const lists = [...(nav?.querySelectorAll?.("ul") || [])].filter((list) => !list.closest("footer"));
+  return [...(lists[0]?.querySelectorAll("a") || nav?.querySelectorAll?.("a") || [])];
+}
+
 function shortcutLinks(nav, matcher) {
-  const links = [...(nav?.querySelectorAll?.("a") || [])];
+  const links = mainMenuLinks(nav);
   if (matcher.first) return links.slice(0, 1);
-  return links.filter((link) => {
-    const text = labelOf(link);
-    const href = link.getAttribute("href") || "";
-    return matcher.text?.test(text) || matcher.href?.test(href);
-  });
+  const byText = links.filter((link) => matcher.text?.test(labelOf(link)));
+  if (byText.length) return byText;
+  return links.filter((link) => matcher.href?.test(link.getAttribute("href") || ""));
 }
 
 function shortcutRule(key) {
@@ -452,6 +472,10 @@ FocoTotal.init("facebook", {
   },
 
   feedInteiro: {
+    // Oculta o contêiner inteiro: com ele em display:none o sentinela do scroll
+    // infinito some e o Facebook para de buscar posts (0 requisições em 5s no
+    // teste ao vivo). A ocultação post a post fica como fallback.
+    css: ({ pathname }) => pathname === "/" ? [FB_FEED_CONTAINER] : [],
     extraCss: ({ pathname }) => pathname === "/" ? `
         html:has(${FB_HOME_MARKER}), body:has(${FB_HOME_MARKER}) {
           overflow: hidden !important;
@@ -537,6 +561,7 @@ FocoTotal.init("facebook", {
   navGrupos: { css: [`${FB_NAV} a[href^="/groups/"]`] },
   navMarketplace: { css: [`${FB_NAV} a[href^="/marketplace/"]`, `${FB_NAV} a[href="/marketplace"]`] },
   navJogos: { css: [`${FB_NAV} a[href^="/gaming/"]`] },
+  navPaginas: { css: [`${FB_NAV} a[href^="/pages/"]`] },
 
   ...Object.fromEntries(Object.keys(SHORTCUT_MATCHERS).map((key) => [key, shortcutRule(key)])),
   ...Object.fromEntries(Object.keys(SHORTCUT_CONTROL_MATCHERS).map((key) => [key, shortcutControlRule(key)])),

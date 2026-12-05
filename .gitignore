@@ -5,3 +5,7 @@
 .DS_Store
 Thumbs.db
 
+
+# Pacotes gerados (distribuir via Releases, não pelo branch).
+*.zip
+dist/

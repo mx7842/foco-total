@@ -88,3 +88,51 @@ Status: ✅ passou · ⚠️ limitação/validação manual · ❌ falhou
 - ✅ Commit, tag `v1.0.7`, release e ZIP publicados no GitHub.
 - ✅ Notas da release descrevem plataformas, resets, correções, privacidade,
   permissões, limitações, instalação e validações.
+
+## Rodada 17 — reinspeção completa + correções (2026-12-05)
+
+Feedback do usuário: spinner do Instagram visível com feed oculto; pedido de
+reinspeção das 4 redes, paleta obsidian neon e ícone novo.
+
+- 🐛✅ **Instagram `feedInteiro`**: causa confirmada ao vivo (spinner em
+  irmão da lista). Contêiner do feed oculto: spinner sumiu e 0 requisições
+  de feed em 5s.
+- ✅ Instagram: rail (10 links), `sugestoes`, `painelPerfil`, `rodape`,
+  `stories`, `balaoMensagens`, `paraVoce` revalidados (UI em inglês).
+- 🐛✅ **X `noticias`**: seletor antigo casava só div de 1px; novo cobre o
+  bloco (364px). Demais regras do X com 1 match cada.
+- 🐛✅ **TikTok**: 4 botões de interação e `busca` estavam sem efeito;
+  novos seletores com 1 match (home) e 2 (/following).
+- 🐛✅ **YouTube**: Explorar/Mais do YouTube trocados → corrigido por href;
+  autoplay desligou ao vivo (true → false em 100ms; estado restaurado).
+- ✅ Motor: limpeza de marcas por rota; storage ignora mudanças de outras
+  plataformas.
+- ⏳ Smoke manual com a extensão instalada (seletores validados direto no DOM da sessão autenticada).
+
+## Rodada 18 — Facebook da v1.0.7 (2026-12-05)
+
+Usuário enviou a v1.0.7 (versão com Facebook). Base do build passou a ser
+ela; correções de IG/X/TikTok/YouTube/visual da rodada 17 reaplicadas.
+
+- ✅ Home: barraPostagem, feedInteiro (+ trava de rolagem), stories,
+  carregamentoFeed, patrocinados (lateral), busca, botão flutuante,
+  rodapé, conta (4), navHome/Reels/Marketplace/Jogos — 1 match cada.
+- ✅ Menu lateral com "Ver mais" expandido: 21 itens com 1 match cada.
+- 🐛✅ `menuJogar` casava 3 itens (Jogar, Vídeo de jogos, atalho pessoal).
+- 🐛✅ Perfil: 6 abas e blocos Dados pessoais/Amigos/Fotos não eram
+  encontrados; corrigidos e revalidados ao vivo.
+- ⏳ Não visíveis na sessão: sugestões de grupos, posts patrocinados no
+  feed, "Pessoas que talvez você conheça" — regras mantidas sem alteração.
+
+## Rodada 19 — feed do Facebook incompleto (2026-12-05)
+
+Feedback do usuário: com "feed Para você" ativo, ainda sobravam posts e
+indicadores de carregamento.
+
+- 🐛 Causa (ao vivo): `feedInteiro` ocultava post a post só quem tinha o
+  menu "Ações para este post"; placeholders `[role=status]`, carrossel de
+  Reels e posts especiais (aniversário) escapavam.
+- ✅ Correção: CSS no contêiner "Posts do Feed" (só na rota `/`). Ao vivo:
+  19/19 posts e todos os placeholders dentro dele; com ele oculto, 0
+  requisições de feed em 5s. Seletor exclui stories e composer.
+- ✅ `carregamentoFeed` agora também cobre `[role=status]`.
