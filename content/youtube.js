@@ -26,23 +26,26 @@ const youItems = `${guideSection(2)} #section-items`;
 // muda de tamanho. Os controles abaixo casam os dois ao mesmo tempo por
 // href (estável, independente de idioma), para funcionar não importa qual
 // versão o YouTube estiver mostrando no momento.
+// Seção do guia identificada pelo conteúdo (href), imune à reordenação.
+const guideSectionWith = (sel) => `#guide-content ytd-guide-section-renderer:has(${sel})`;
 const miniEntry = (href) => `ytd-mini-guide-entry-renderer:has(a[href="${href}"])`;
 
 FocoTotal.init("youtube", {
   // ===== Feed inicial =====
+  // O motor limpa a marca ao trocar de rota (o YouTube reaproveita o mesmo
+  // ytd-browse em Inscrições — sem isso a página seguinte ficava em branco).
   paraVoce: {
-    dynamic(root, hide) {
-      if (location.pathname === "/") {
-        const grid = root.querySelector("ytd-rich-grid-renderer");
-        if (grid) hide(grid.closest("ytd-browse") || grid);
-      }
+    dynamic(root, hide, ctx) {
+      if (location.pathname !== "/") return;
+      const grid = ctx?.one("ytd-rich-grid-renderer") || document.querySelector("ytd-rich-grid-renderer");
+      if (grid) hide(grid.closest("ytd-browse") || grid);
     },
   },
   redirecionarInscricoes: {
     observe: false,
     dynamic() {
-      if (location.pathname === "/" && !location.pathname.startsWith("/feed")) {
-        location.assign("/feed/subscriptions");
+      if (location.pathname === "/") {
+        location.replace("/feed/subscriptions"); // replace: "Voltar" não cai em loop
       }
     },
   },
@@ -79,6 +82,9 @@ FocoTotal.init("youtube", {
       "ytd-reel-shelf-renderer",
       "ytd-rich-shelf-renderer[is-shorts]",
       "ytd-rich-grid-renderer[is-shorts-grid]",
+      // wrapper da prateleira (sem ele sobra o espaçamento da seção)
+      "ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])",
+      "yt-lockup-view-model:has(a[href^='/shorts/'])",
       "ytd-rich-item-renderer:has(a[href*='/shorts/'])",
       "ytd-video-renderer:has(a[href*='/shorts/'])",
       "ytd-compact-video-renderer:has(a[href*='/shorts/'])",
@@ -114,6 +120,7 @@ FocoTotal.init("youtube", {
       "ytd-compact-radio-renderer",
       "a[href*='start_radio=1']",
       "ytd-rich-item-renderer:has(a[href*='start_radio=1'])",
+      "yt-lockup-view-model:has(a[href*='start_radio=1'])", // barra lateral atual
     ],
   },
   merchTicketsOfertas: {
@@ -199,20 +206,36 @@ FocoTotal.init("youtube", {
   navDownloads: {
     css: ['ytd-guide-entry-renderer:has(a#endpoint[href="/feed/downloads"])'],
   },
-  navDenuncias: { css: [guideSection(5)] },
+  navDenuncias: { css: [guideSectionWith('a[href="/reporthistory"]')] },
 
   // ===== Navegação / descoberta =====
-  explorarTendencias: { css: [guideSection(3)] },
-  maisDoYoutube: { css: [guideSection(4)] },
+  // dez/2026: "Explorar" e "Mais do YouTube" trocaram de posição no guia;
+  // identificação por href (estável) em vez de índice.
+  explorarTendencias: {
+    css: [
+      guideSectionWith('a[href^="/feed/storefront"]'),
+      guideSectionWith('a[href="/feed/trending"]'),
+      guideSectionWith('a[href^="/gaming"]'),
+      guideSectionWith('a[href="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"]'),
+    ],
+  },
+  maisDoYoutube: {
+    css: [
+      guideSectionWith('a[href="/premium"]'),
+      guideSectionWith('a[href^="https://music.youtube.com"]'),
+      guideSectionWith('a[href*="youtubekids.com"]'),
+    ],
+  },
   rodapeMenu: { css: ["div#footer.ytd-guide-renderer", "#guide-content div#footer"] },
 
   // ===== Player: comportamento =====
   // Desativa o autoplay clicando no toggle só quando ele estiver ligado
-  // (idempotente — não fica clicando repetidamente).
+  // (idempotente). O estado fica em .ytp-autonav-toggle-button (filho), não
+  // no container — a versão anterior lia o container e nunca desligava.
   desativarAutoplay: {
-    dynamic(root) {
-      const btn = root.querySelector(".ytp-autonav-toggle-button-container");
-      if (btn && btn.getAttribute("aria-checked") === "true") btn.click();
+    dynamic() {
+      const on = document.querySelector('.ytp-autonav-toggle-button[aria-checked="true"]');
+      if (on) (on.closest("button.ytp-autonav-toggle") || on).click();
     },
   },
 });

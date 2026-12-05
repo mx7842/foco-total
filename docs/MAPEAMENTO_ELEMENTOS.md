@@ -296,3 +296,34 @@ falhar.
 - Instagram: regras dinamicas continuam com os mesmos sinais e guardas, mas
   railLinks() e compartilhado por ciclo e consultas incrementais usam apenas o
   no adicionado e seus descendentes quando acionadas por MutationObserver.
+
+## Atualização 2026-12-05 — reinspeção ao vivo (v1.1.1)
+
+| Plataforma | Regra | Seletor / estratégia | Motivo | Fragilidade |
+|---|---|---|---|---|
+| Instagram | `feedInteiro` | Sobe do `main article` até o contêiner que engloba lista + `[role=progressbar]`; para antes de stories/nav/footer, largura >700px ou largura 0 | Ocultar só os `article` deixava o spinner "Carregando" visível e o scroll infinito buscando posts sem parar | Média (heurística estrutural com guardas) |
+| X | `noticias` | `[data-testid="sidebarColumn"] div:has(> [data-testid="news_sidebar"])` | `news_sidebar` virou rastreador de 1px; artigos ficam no irmão | Baixa |
+| TikTok | `curtidas`/`comentarios`/`salvos`/`compartilhar` | `[class*="SectionActionBarContainer"] > :is([data-e2e="X-icon"], :has([data-e2e="X-icon"]))` | Itens deixaram de ser `<button>` (layout novo "anchoring" e /following) | Baixa |
+| TikTok | `busca` | + `[class*="DivSearchWrapper"]` | `nav-search` saiu do `DivMainNavContainer` | Média (sufixo de classe) |
+| TikTok | `cabecalho` | + `[class*="DivHeaderContainer"]` | Cabeçalho novo | Média |
+| TikTok | `infoCriador` / `descricao` | + `[data-e2e="cinema-creator-identity"]` / `[data-e2e="multiline-text-content"]` | Layout novo da home | Baixa |
+| YouTube | `explorarTendencias` / `maisDoYoutube` / `navDenuncias` | `ytd-guide-section-renderer:has(a[href=...])` (storefront/Music/trending/gaming; premium/music/kids; reporthistory) | Seções 3 e 4 trocaram de posição; índice ocultava a seção errada | Baixa |
+| YouTube | `desativarAutoplay` | Lê `.ytp-autonav-toggle-button[aria-checked="true"]`, clica em `button.ytp-autonav-toggle` | `aria-checked` fica no filho; regra antiga nunca desligava | Baixa |
+| YouTube | `shorts` / `mixes` | + `ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts])`, `yt-lockup-view-model:has(...)` | Wrapper da prateleira e cards novos da barra lateral | Baixa |
+| Motor | rotas | Marcas dinâmicas são limpas e recalculadas a cada navegação SPA | YouTube reaproveita `ytd-browse` entre Início e Inscrições (página em branco) | — |
+
+## Facebook — correções sobre a v1.0.7 (2026-12-05)
+
+Base: `content/facebook.js` da v1.0.7 (regras originais preservadas).
+Reinspeção ao vivo (pt-BR, logado): home, menu expandido e perfil.
+
+| Regra | Problema | Correção | Fragilidade |
+|---|---|---|---|
+| `perfilAba*` (6) | Abas viraram `[role=tab]` em `[role=tablist]`; heurística partia do 1º texto parecido da página | Busca o `tablist` com ≥2 abas conhecidas; heurística antiga como fallback | Baixa |
+| `perfilDadosPessoais` | Bloco sem data de aniversário (exigida pela regra) | Conteúdo aceita cidade/origem/relacionamento/família/trabalho (pt/en) | Média (dicionário) |
+| `perfilAmigos` | Bloco com ~674px > limite 520px | `maxHeight` 900 | Média |
+| `menu*` (menu lateral) | Casava por href também em "Seus atalhos": `menuJogar` ocultava "Vídeo de jogos" e o atalho de jogo do usuário | Só o 1º `ul` (menu principal); texto exato tem prioridade, href só sem texto | Média |
+| `navPaginas` (novo) | Aba "Páginas" passou a existir na barra superior | `a[href^="/pages/"]` na navegação "Facebook" | Baixa |
+| `navAmigos` / `navGrupos` | Abas não existem mais na barra superior | Mantidas (sem efeito) para não quebrar configurações salvas | — |
+| `feedInteiro` (v1.1.2) | Ocultava post a post só com o menu "Ações para este post"; placeholders `[role=status]`, Reels e posts especiais escapavam | CSS por rota (`/`) no contêiner: `[role="main"] div:not([role="region"]):has(> h3):is(:has([aria-posinset]), :has([role="status"])):not(:has([role="region"]))`; fallback post a post mantido | Média (estrutural) |
+| `carregamentoFeed` (v1.1.2) | Não reconhecia placeholders `[role=status]` | `[role="status"]` incluído nos candidatos | Baixa |

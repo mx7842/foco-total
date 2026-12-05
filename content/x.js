@@ -46,6 +46,9 @@ FocoTotal.init("x", {
   },
   noticias: {
     css: [
+      // dez/2026: os artigos ficam num irmão do news_sidebar (que virou só
+      // um rastreador de 1px); o wrapper comum é o pai direto dele.
+      '[data-testid="sidebarColumn"] div:has(> [data-testid="news_sidebar"])',
       '[data-testid="sidebarColumn"] [data-testid="news_sidebar"]',
       // pós-reload o X rende os artigos fora do news_sidebar, dentro de um
       // div rotulado (aria-label localizado; casamos pela presença do rótulo)

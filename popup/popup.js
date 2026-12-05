@@ -250,6 +250,7 @@ const CATALOG = {
         { key: "navGrupos", label: "Ocultar ícone Grupos" },
         { key: "navMarketplace", label: "Ocultar ícone Marketplace" },
         { key: "navJogos", label: "Ocultar ícone Jogos" },
+        { key: "navPaginas", label: "Ocultar ícone Páginas" },
         { key: "contaMenu", label: "Ocultar ícone de menu/aplicativos" },
         { key: "contaMessenger", label: "Ocultar ícone do Messenger" },
         { key: "contaNotificacoes", label: "Ocultar ícone de notificações" },
